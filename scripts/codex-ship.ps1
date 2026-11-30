@@ -44,15 +44,15 @@ function Release-Risk([string[]]$ChangedFiles) {
 
 $repo = 'JFeimster/creator-utility-lab'
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js is required for release classification.' }
-$remote = (Git-Lines @('remote','get-url','origin'))[0]
+$remote = @(Git-Lines @('remote','get-url','origin'))[0]
 if ($remote -notmatch '(^|[:/])JFeimster/creator-utility-lab(?:\.git)?$') {
   throw 'Wrong Git remote; expected JFeimster/creator-utility-lab.'
 }
-$branch = (Git-Lines @('branch','--show-current'))[0]
+$branch = @(Git-Lines @('branch','--show-current'))[0]
 if (-not $branch) { throw 'Detached HEAD; select a branch before shipping.' }
 Invoke-Checked 'git' @('fetch','origin','main')
-$base = (Git-Lines @('rev-parse','origin/main'))[0]
-$head = (Git-Lines @('rev-parse','HEAD'))[0]
+$base = @(Git-Lines @('rev-parse','origin/main'))[0]
+$head = @(Git-Lines @('rev-parse','HEAD'))[0]
 if ($branch -eq 'main') {
   if ($head -ne $base) {
     throw 'Local main is not synchronized to origin/main. Do not push stale commits; resolve divergence first.'
@@ -102,7 +102,7 @@ if ($highRisk -and $branch -eq 'main') {
 if ($staged.Count -gt 0) {
   Invoke-Checked 'git' @('commit','-m',$Title)
 }
-$commit = (Git-Lines @('rev-parse','HEAD'))[0]
+$commit = @(Git-Lines @('rev-parse','HEAD'))[0]
 if ($highRisk) {
   if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI is needed for high-risk PR submission.' }
   Invoke-Checked 'gh' @('auth','status')
