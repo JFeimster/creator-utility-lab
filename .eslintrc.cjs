@@ -1,0 +1,1 @@
+module.exports = { root: true, extends: ['next/core-web-vitals'], ignorePatterns: ['**/.next/**', '**/node_modules/**', '**/coverage/**', '**/playwright-report/**', '**/test-results/**', '**/next-env.d.ts'], rules: { '@next/next/no-html-link-for-pages': 'off' } };

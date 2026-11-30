@@ -1,0 +1,24 @@
+{
+  "name": "creator-utility-lab",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "test": "vitest run",
+    "check:registry": "node scripts/check-registry.mjs",
+    "lint": "node scripts/lint.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^22.15.30",
+    "eslint": "^9.35.0",
+    "eslint-config-next": "^15.5.0",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
