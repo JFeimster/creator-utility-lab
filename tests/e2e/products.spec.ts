@@ -18,7 +18,7 @@ test('hub search filters products and creator collection links open the right ap
   await page.goto('http://127.0.0.1:3000');
   await page.getByRole('textbox', { name: 'Search tools' }).fill('sponsorship');
   await expect(page.getByRole('link', { name: /Creator Sponsorship Rate Calculator/ })).toHaveAttribute('href', /3001\/tools\/creator-sponsorship-rate-calculator/);
-  await expect(page.locator('.product-card')).toHaveCount(1);
+  await expect(page.locator('.lab-list > a')).toHaveCount(1);
 });
 
 test('catalog fits a narrow mobile viewport and keeps primary navigation reachable', async ({ page }) => {

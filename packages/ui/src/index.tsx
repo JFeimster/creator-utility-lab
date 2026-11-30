@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, Copy, Download, FlaskConical, RotateCcw, Search, Share2, Sparkles } from 'lucide-react';
 import type { Product } from '@lab/registry';
-import { products } from '@lab/registry';
+import { products, toolDescriptions } from '@lab/registry';
 import { evaluate, mapRevenueCsv, parseCsv, type RevenueMapping, type ToolResult } from '@lab/tool-engine';
 import { trackProductEvent } from './analytics';
 
@@ -12,7 +12,7 @@ const EMBEDDABLE = new Set(['creator-sponsorship-rate-calculator', 'membership-c
 const SHARE_STORAGE_NOTICE = 'Scenarios are saved only in this browser. They are not synced, uploaded, or included in public links.';
 
 export function Header({ active }: { active: 'lab' | 'creator' | 'strange' }) {
-  return <header className="header"><a className="brand" href={appUrls.lab}><span className="brand-mark">◈</span><span>Creator Utility Lab</span></a><nav aria-label="Main navigation"><a aria-current={active === 'lab' ? 'page' : undefined} href={appUrls.lab}>Lab</a><a aria-current={active === 'creator' ? 'page' : undefined} href={appUrls.creator}>Creator Studio</a><a aria-current={active === 'strange' ? 'page' : undefined} href={appUrls.strange}>Strange Tools</a></nav><span className="local-badge">LOCAL MODE</span></header>;
+  return <header className="header"><a className="brand" href={appUrls[active]}><span className="brand-mark">{active === 'creator' ? '◉' : active === 'strange' ? '✳' : '◈'}</span><span>{active === 'creator' ? 'Creator Studio' : active === 'strange' ? 'Strange Little Tools' : 'Creator Utility Lab'}</span></a><nav aria-label="Main navigation"><a aria-current={active === 'lab' ? 'page' : undefined} href={appUrls.lab}>Lab</a><a aria-current={active === 'creator' ? 'page' : undefined} href={appUrls.creator}>Creator Studio</a><a aria-current={active === 'strange' ? 'page' : undefined} href={appUrls.strange}>Strange Tools</a></nav><span className="local-badge">LOCAL MODE</span></header>;
 }
 
 export function Catalog({ collection = 'all' }: { collection?: string }) {
@@ -25,7 +25,7 @@ export function Catalog({ collection = 'all' }: { collection?: string }) {
 
 export function ProductCard({ p }: { p: Product }) {
   const app = p.collectionId === 'creator-economy-products' ? 'creator' : 'strange';
-  return <a className={`product-card card-${p.priority % 5}`} href={`${appUrls[app]}${p.localPath}`}><span className="eyebrow">{p.category} / {String(p.priority).padStart(2, '0')}</span><h3>{p.title}</h3><p>{p.description.split(' — ')[0]}</p><span className="card-link">Open tool <ArrowRight size={16}/></span></a>;
+  return <a className={`product-card card-${p.priority % 5}`} href={`${appUrls[app]}${p.localPath}`}><span className="eyebrow">{p.category} / {String(p.priority).padStart(2, '0')}</span><h3>{p.title}</h3><p>{toolDescriptions[p.id] ?? p.description}</p><span className="card-link">Open tool <ArrowRight size={16}/></span></a>;
 }
 
 type Field = { name: string; label: string; type?: 'number' | 'text' | 'textarea' | 'select' | 'date'; min?: number; max?: number; step?: number; initial?: string | number; options?: string[]; hint?: string };
@@ -181,7 +181,7 @@ export function Tool({ p }: { p: Product }) {
   return <div className={`tool-shell ${embedMode ? 'is-embedded' : ''}`}>
     {!embedMode && <a className="back" href="/">← Back to catalog</a>}
     <div className="tool-layout">
-      <section className="tool-form-column"><span className="eyebrow">{p.category} · LOCAL TOOL</span><h1>{p.title}</h1><p className="lead">{p.description.split(' — ')[0]}</p>
+      <section className="tool-form-column"><span className="eyebrow">{p.category} · LOCAL TOOL</span><h1>{p.title}</h1><p className="lead">{toolDescriptions[p.id] ?? p.description}</p>
         <div className="notice"><FlaskConical size={18}/><span>Runs in your browser using inspectable offline rules. No external AI, analytics, or provider connection is active.</span></div>
 
         {p.id === 'fan-revenue-intelligence' && <section className="csv-import"><h2>Revenue file workbench</h2><p>Choose a local CSV, map its columns, and review aggregate totals before analysis. Member names and IDs are never shown in the preview.</p><label>Revenue export CSV<input aria-label="Import revenue CSV" type="file" accept=".csv,text/csv" onChange={async event => { const file = event.currentTarget.files?.[0]; if (!file) return; if (file.size > 5_000_000) { setCsvRawRows([]); setCsvError('File is larger than 5 MB. Export a smaller date range.'); return; } try { const rows = parseCsv(await file.text()); setCsvRawRows(rows); const columns = Object.keys(rows[0] ?? {}); const find = (patterns: RegExp[]) => columns.find(column => patterns.some(pattern => pattern.test(column))) || ''; setCsvMapping({ revenue: find([/revenue/, /amount/, /^mrr$/]), member: find([/member/, /customer/, /subscriber/, /account/]), plan: find([/plan/, /tier/, /product/]), status: find([/status/, /state/, /cancel/]) }); setCsvError(''); setNotice(`${rows.length} rows loaded in this browser. Map columns and review the aggregate preview.`); }
@@ -207,7 +207,7 @@ export function Tool({ p }: { p: Product }) {
 
       <aside className="output" aria-live="polite">
         {p.id === 'creator-portfolio-builder' && <PortfolioPreview portfolio={portfolio}/>}
-        {resultState ? <><span className="eyebrow">YOUR RESULT · REVIEWABLE</span><h2>{resultState.headline}</h2><div className="metric">{resultState.metric}</div><p>{resultState.summary}</p>{resultState.details && <div className="detail-grid">{resultState.details.map(detail => <div key={detail.label}><span>{detail.label}</span><strong>{detail.value}</strong></div>)}</div>}<h3>Try this next</h3><ol>{resultState.steps.map(step => <li key={step}>{step}</li>)}</ol><h3>Assumptions</h3><ul>{resultState.assumptions.map(assumption => <li key={assumption}>{assumption}</li>)}</ul>
+        {resultState ? <><span className="eyebrow">YOUR RESULT · REVIEWABLE</span><h2>{resultState.headline}</h2><div className="metric">{resultState.metric}</div><p>{resultState.summary}</p>{p.id === 'creator-sponsorship-rate-calculator' && resultState.details && <ScenarioBars details={resultState.details.filter(detail => ['Base media value','Production','Usage rights','Exclusivity','Extra revisions'].includes(detail.label))} />}{resultState.details && <div className="detail-grid">{resultState.details.map(detail => <div key={detail.label}><span>{detail.label}</span><strong>{detail.value}</strong></div>)}</div>}<h3>Try this next</h3><ol>{resultState.steps.map(step => <li key={step}>{step}</li>)}</ol><h3>Assumptions</h3><ul>{resultState.assumptions.map(assumption => <li key={assumption}>{assumption}</li>)}</ul>
           <div className="result-actions"><span className="eyebrow">KEEP, SHARE, OR REUSE</span><div className="actions"><button type="button" onClick={() => void copy(textOutput, 'Detailed result copied. Review it before sharing.') }><Copy size={15}/>{copied ? 'Copied' : 'Copy full result'}</button><button type="button" className="secondary" onClick={() => void copy(shareSummary, 'Share-safe summary copied. It excludes entered text and imported rows.')}>Copy share-safe</button><button type="button" onClick={() => void downloadCard()}><Download size={15}/>Download PNG card</button><button type="button" className="secondary" onClick={shareNative}><Share2 size={15}/>Share on device</button><button type="button" className="secondary" onClick={() => download(JSON.stringify({ productId: p.id, title: p.title, generatedAt: new Date().toISOString(), result: resultState }, null, 2), `${p.id}-report.json`, 'application/json;charset=utf-8')}>Download JSON</button><button type="button" className="secondary" onClick={() => download(resultToCsv(p.title, resultState), `${p.id}-report.csv`, 'text/csv;charset=utf-8')}>Download CSV</button><button type="button" className="secondary" onClick={() => window.print()}>Print / save PDF</button>{p.id === 'creator-portfolio-builder' && <button type="button" onClick={() => download(portfolioHtml(portfolio), 'creator-portfolio.html', 'text/html;charset=utf-8')}>Download HTML portfolio</button>}{p.id === 'digital-product-launch-planner' || p.id === 'creator-content-offer-planner' || p.id === 'creator-agency-os' ? <button type="button" className="secondary" onClick={() => download(resultToMarkdown(p.title, resultState, resultInputs), `${p.id}-plan.md`)}>Download planning brief</button> : null}</div>
             <p className="privacy-caption">PNG and native-share summaries leave out your entered text and customer rows. No public result link is created. Full exports are downloaded only to your device.</p>
           </div>
@@ -221,6 +221,11 @@ export function Tool({ p }: { p: Product }) {
   </div>;
 }
 
+function ScenarioBars({ details }: { details: { label: string; value: string }[] }) {
+  const values = details.map(detail => ({ ...detail, amount: Number(detail.value.replace(/[^\d.-]/g, '')) || 0 }));
+  const total = values.reduce((sum, detail) => sum + detail.amount, 0);
+  return <div className="scenario-bars" role="img" aria-label={`User-entered sponsorship quote components: ${values.map(detail => `${detail.label} ${detail.value}`).join(', ')}`}><h3>Quote composition</h3><p>Illustrative breakdown from the values you entered</p>{values.map(detail => <div className="scenario-bar-row" key={detail.label}><span>{detail.label}</span><div><i style={{ width: `${total ? Math.max(2, detail.amount / total * 100) : 0}%` }} /></div><strong>{detail.value}</strong></div>)}</div>;
+}
 function relatedProducts(id: string) {
   const suggestions: Record<string, string[]> = {
     'fan-revenue-intelligence': ['membership-churn-predictor', 'creator-sponsorship-rate-calculator', 'creator-content-offer-planner'],

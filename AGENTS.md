@@ -1,5 +1,9 @@
 # Development-First Execution Directive
 
+## Design acceptance
+
+For frontend identity changes, inspect actual rendered desktop and mobile screenshots before merging. Check homepage composition, tool forms, populated results, errors, embeds, legal pages, navigation and computed contrast. Passing builds or functional tests alone does not establish visual acceptance. Preserve each app's independent visual system and keep source product IDs and routes intact.
+
 **Build more. Ship faster. Preserve what works. Fix what breaks. Move forward.**
 
 For authorized development and release work, inspect the real Git root and preserve unrelated files. Implement and validate the requested change before reporting progress. Continue through explicitly authorized GitHub, CI, deployment, and verification steps without pausing for routine decisions. Do not expose credentials, make paid AI calls, create paid infrastructure, bypass branch protections, or claim unverified success. If an unexpected external state-changing operation fails, diagnose it and stop that operation without retrying or trying another external mutation; report the actual blocker. Keep financial/provider outputs advisory and label assumptions, synthetic data, local rules, and unconfigured connections.
