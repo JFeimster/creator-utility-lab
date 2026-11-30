@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {"id":"cul-rest","name":"Creator Utility Lab REST API","status":"implemented-unconfigured","capabilities":["Tool discovery","Authenticated deterministic execution"],"products":["all"]},
+    {"id":"cul-mcp","name":"Creator Utility Lab MCP","status":"implemented-unconfigured","capabilities":["Agent tool discovery","Authenticated deterministic execution"],"products":["all"]},
+    {"id":"cul-webhooks","name":"Creator Utility Lab webhooks","status":"implemented-unconfigured","capabilities":["Signed inbound tool execution","Outbound event envelope only"],"products":["all"]},
+    {"id":"n8n","name":"n8n","status":"proposed","capabilities":["Workflow orchestration via REST or MCP"],"products":["all"]},
+    {"id":"make","name":"Make","status":"proposed","capabilities":["Workflow orchestration via REST"],"products":["all"]},
+    {"id":"zapier","name":"Zapier","status":"proposed","capabilities":["Workflow orchestration via REST"],"products":["all"]},
+    {"id":"pipedream","name":"Pipedream","status":"proposed","capabilities":["Workflow orchestration via REST"],"products":["all"]},
+    {"id":"openai","name":"OpenAI","status":"proposed","capabilities":["Future AI assistance"],"products":["corporate-bs-translator"]},
+    {"id":"gemini","name":"Gemini","status":"proposed","capabilities":["Future AI assistance"],"products":["corporate-bs-translator"]},
+    {"id":"vercel-ai","name":"Vercel AI SDK and AI Gateway","status":"proposed","capabilities":["Future provider routing"],"products":["all"]},
+    {"id":"firecrawl","name":"Firecrawl","status":"proposed","capabilities":["Future website content retrieval"],"products":["website-roast-machine"]},
+    {"id":"exa","name":"Exa","status":"proposed","capabilities":["Future research retrieval"],"products":["terrible-business-idea-detector"]},
+    {"id":"pagespeed","name":"PageSpeed Insights","status":"proposed","capabilities":["Future website performance data"],"products":["website-roast-machine"]},
+    {"id":"ubersuggest","name":"Ubersuggest","status":"proposed","capabilities":["Future SEO research"],"products":["website-roast-machine"]},
+    {"id":"canva","name":"Canva","status":"proposed","capabilities":["Future design handoff"],"products":["creator-portfolio-builder"]},
+    {"id":"notion","name":"Notion","status":"proposed","capabilities":["Future planning export"],"products":["creator-agency-os"]},
+    {"id":"google-drive","name":"Google Drive","status":"proposed","capabilities":["Future document export"],"products":["creator-portfolio-builder"]},
+    {"id":"google-sheets","name":"Google Sheets","status":"proposed","capabilities":["Future spreadsheet import"],"products":["fan-revenue-intelligence"]},
+    {"id":"stripe","name":"Stripe","status":"proposed","capabilities":["Future consented revenue data"],"products":["fan-revenue-intelligence"]},
+    {"id":"posthog","name":"PostHog","status":"proposed","capabilities":["Future analytics"],"products":["all"]},
+    {"id":"supabase","name":"Supabase","status":"proposed","capabilities":["Future scoped account storage"],"products":["all"]}
+  ]
+}
