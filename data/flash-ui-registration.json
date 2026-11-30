@@ -1,0 +1,50 @@
+{
+  "schema": "creator-utility-lab/flash-ui-registration/v1",
+  "generatedAt": "2026-11-30",
+  "sourceRepository": "JFeimster/creator-utility-lab",
+  "sourceRepositoryVisibility": "private",
+  "git": {
+    "branch": "main",
+    "commitSha": "4d965d42e9c439fd017f82b9d560953725e6a0fc"
+  },
+  "applications": {
+    "lab": {
+      "projectName": "creator-utility-lab",
+      "projectId": "prj_B3vpZT7qFogNJR5ZZfGl5Y2EeEPk",
+      "deploymentId": "dpl_CiHKhE1KVCS1mPPakcVfybzT8Xyj",
+      "productionUrl": "https://creator-utility-lab.vercel.app",
+      "deploymentStatus": "READY"
+    },
+    "creator-studio": {
+      "projectName": "creator-studio",
+      "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS",
+      "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE",
+      "productionUrl": "https://creator-studio-beta-ashen.vercel.app",
+      "deploymentStatus": "READY"
+    },
+    "strange-little-tools": {
+      "projectName": "strange-little-tools",
+      "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM",
+      "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH",
+      "productionUrl": "https://strange-little-tools.vercel.app",
+      "deploymentStatus": "READY"
+    }
+  },
+  "products": [
+    { "id": "creator-portfolio-builder", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/creator-portfolio-builder", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "fan-revenue-intelligence", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/fan-revenue-intelligence", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "creator-sponsorship-rate-calculator", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/creator-sponsorship-rate-calculator", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "membership-churn-predictor", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/membership-churn-predictor", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "creator-agency-os", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/creator-agency-os", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "digital-product-launch-planner", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/digital-product-launch-planner", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "creator-content-offer-planner", "collectionId": "creator-economy-products", "destination": "https://creator-studio-beta-ashen.vercel.app/tools/creator-content-offer-planner", "projectId": "prj_X7aP1ipLgzFBEfbZC7nV7c1vZzQS", "deploymentId": "dpl_4NGauTqFJoPECDaULyxqS7ZRrHdE", "verified": true },
+    { "id": "terrible-business-idea-detector", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/terrible-business-idea-detector", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "corporate-bs-translator", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/corporate-bs-translator", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "side-hustle-reality-checker", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/side-hustle-reality-checker", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "website-roast-machine", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/website-roast-machine", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "passive-income-bullshit-detector", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/passive-income-bullshit-detector", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "ai-excuse-generator", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/ai-excuse-generator", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "is-this-saas-worth-paying-for", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/is-this-saas-worth-paying-for", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true },
+    { "id": "startup-graveyard-analyzer", "collectionId": "strange-little-tools", "destination": "https://strange-little-tools.vercel.app/tools/startup-graveyard-analyzer", "projectId": "prj_tJ5LSHKAgbJ5GCbfn7GPjf8DuVOM", "deploymentId": "dpl_4WSw4vpfBeksipgQmqT8QgfCj5aH", "verified": true }
+  ]
+}
