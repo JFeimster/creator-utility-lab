@@ -1,0 +1,3 @@
+import './portal.css';
+export function Shell({title,kicker,children}:{title:string,kicker:string,children:React.ReactNode}){return <main className="developer-shell"><span className="eyebrow">{kicker}</span><h1>{title}</h1><nav className="developer-nav" aria-label="Developer portal"><a href="/developers">Overview</a><a href="/developers/api">REST API</a><a href="/developers/mcp">MCP</a><a href="/developers/webhooks">Webhooks</a><a href="/developers/playground">Playground</a><a href="/integrations">Integrations</a></nav>{children}</main>}
+export function Card({title,href,children}:{title:string,href:string,children:React.ReactNode}){return <article className="developer-card"><strong>{title}</strong><p>{children}</p><a href={href}>Explore {title} →</a></article>}
