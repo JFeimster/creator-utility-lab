@@ -1,4 +1,6 @@
 import { z } from 'zod';
+export { mapRevenueCsv, parseCsv, parseRevenueAmount } from './revenue-csv';
+export type { CsvRow, RevenueImport, RevenueMapping } from './revenue-csv';
 
 const shared = z.object({
   name: z.string().trim().min(2, 'Enter at least 2 characters.').max(100),
@@ -11,6 +13,35 @@ const shared = z.object({
   engagement: z.coerce.number().min(0).max(100).default(4),
   deliverables: z.string().trim().default('1 short-form video'),
   usageRights: z.coerce.number().min(0).max(1000).default(0),
+  usageMonths: z.coerce.number().min(1).max(60).default(3),
+  exclusivityMonths: z.coerce.number().min(0).max(24).default(0),
+  deliverableCount: z.coerce.number().int().min(1).max(100).default(1),
+  revisionRounds: z.coerce.number().int().min(0).max(20).default(1),
+  format: z.string().default('Short-form video'),
+  sensitivityDelta: z.coerce.number().min(0.1).max(20).default(1),
+  recentChurn1: z.coerce.number().min(0).max(100).default(4),
+  recentChurn2: z.coerce.number().min(0).max(100).default(4),
+  recentChurn3: z.coerce.number().min(0).max(100).default(4),
+  launchWeeks: z.coerce.number().min(0).max(104).default(4),
+  feeRate: z.coerce.number().min(0).max(100).default(3),
+  fixedCost: z.coerce.number().min(0).max(10000000).default(0),
+  variableCost: z.coerce.number().min(0).max(1000000).default(0),
+  setupHours: z.coerce.number().min(0).max(100000).default(0),
+  supportHours: z.coerce.number().min(0).max(100000).default(0),
+  testBudget: z.coerce.number().min(0).max(10000000).default(300),
+  differentiation: z.coerce.number().min(0).max(10).default(5),
+  marketEvidence: z.string().default('Unverified idea'),
+  audienceType: z.string().default('A first-time visitor'),
+  cta: z.string().trim().max(160).default(''),
+  proof: z.string().trim().max(500).default(''),
+  offerTiers: z.string().max(1000).default('Free sample\nCore offer | 39\nExpanded offer | 79'),
+  weakPoint: z.string().default('Customer demand'),
+  runwayMonths: z.coerce.number().min(0).max(120).default(6),
+  deadline: z.string().max(80).default('[date]'),
+  task: z.string().max(240).default('Set the next campaign milestone'),
+  owner: z.string().max(120).default('Campaign lead'),
+  accountability: z.string().max(240).default('the next realistic update'),
+  revenueCsvSegments: z.array(z.object({ label: z.string(), rows: z.number(), revenue: z.number() })).default([]),
   recurringCost: z.coerce.number().min(0).max(1000000).default(0),
   usesPerMonth: z.coerce.number().min(0).max(1000000).default(20),
   timeSaved: z.coerce.number().min(0).max(100000).default(2),
@@ -36,13 +67,12 @@ export function evaluate(id: string, raw: unknown): ToolResult {
     case 'fan-revenue-intelligence': {
       if (x.csvRows.length) {
         const rows = x.csvRows;
-        const findNumber = (row: Record<string, string>, keys: string[]) => { for (const key of keys) { const value = row[key]; if (value !== undefined && value !== '' && Number.isFinite(Number(value.replace(/[$,]/g, '')))) return Number(value.replace(/[$,]/g, '')); } return 0; };
-        const incomes = rows.map(row => findNumber(row, ['revenue', 'amount', 'mrr', 'monthly_revenue']));
+        const incomes = rows.map(row => Number(row.revenue));
         const total = incomes.reduce((sum, n) => sum + n, 0);
         const top = [...incomes].sort((a,b) => b-a).slice(0, Math.max(1, Math.ceil(incomes.length * .2))).reduce((sum,n) => sum+n, 0);
         const churned = rows.filter(row => /cancel|churn|inactive/i.test(Object.values(row).join(' '))).length;
-        const recurringRows = rows.filter(row => /monthly|annual|subscription|member/i.test(Object.values(row).join(' '))).length;
-        return result('Imported revenue snapshot', money(total), `${rows.length} rows imported locally. Recognized revenue total ${money(total)}; the top 20% of rows account for ${total ? pct(top / total * 100) : '0.0%'} of recognized revenue.`, ['Check that your export period and currency match.', 'Review large contributors without treating one period as a trend.', 'Compare cancellation flags with cohort retention over time.'], [...baseAssumptions, 'CSV was parsed in this browser. Revenue headers recognized: revenue, amount, MRR, monthly_revenue. Other columns were not analyzed for forecasting.', `Rows marked cancel/churn/inactive by text scan: ${churned}.`, `Rows with subscription/member terms: ${recurringRows}.`], [{label:'Imported rows',value:String(rows.length)},{label:'Revenue total',value:money(total)},{label:'Top 20% share',value:total?pct(top/total*100):'0.0%'},{label:'Cancellation flag rows',value:String(churned)}]);
+        const segments = x.revenueCsvSegments.slice(0, 6).map(segment => `${segment.label}: ${segment.rows} rows · ${money(segment.revenue)}`);
+        return result('Imported revenue snapshot', money(total), `${rows.length} valid rows imported locally. Recognized revenue totals ${money(total)}; the top 20% of rows account for ${total ? pct(top / total * 100) : '0.0%'} of revenue.`, ['Confirm that the export period and currency are consistent.', 'Compare plan and status segments before changing an offer.', 'Treat this as a single-period snapshot, not a trend or forecast.'], [...baseAssumptions, 'The selected revenue field was mapped and validated locally. Member identifiers were not analyzed.', `${churned} rows have a status containing cancel, churn, or inactive.`, ...segments], [{label:'Valid rows',value:String(rows.length)},{label:'Revenue total',value:money(total)},{label:'Top 20% share',value:total?pct(top/total*100):'0.0%'},{label:'Cancellation flags',value:String(churned)}]);
       }
       const paid = x.audience * x.conversion / 100;
       const membership = paid * x.price;
@@ -50,64 +80,90 @@ export function evaluate(id: string, raw: unknown): ToolResult {
     }
     case 'creator-sponsorship-rate-calculator': {
       const reach = x.audience * x.engagement / 100;
-      const production = x.hours * x.cost;
-      const usage = x.price * x.usageRights / 100;
-      const suggested = reach / 1000 * x.price + production + usage;
-      return result('Sponsorship rate worksheet', money(suggested), `A working quote for ${x.deliverables}: ${money(suggested)} using estimated reach, entered CPM, production time, and a ${x.usageRights}% usage-rights premium.`, ['Confirm average reach for the matching format and time window.', 'List revisions, exclusivity, and paid amplification separately.', 'Negotiate usage duration and territory in writing.'], [...baseAssumptions, 'Price is treated as CPM; cost as hourly production value; engagement as reach proxy.'], [{ label: 'Estimated reach', value: Math.round(reach).toLocaleString() }, { label: 'Production', value: money(production) }, { label: 'Usage premium', value: money(usage) }]);
+      const formatFactor: Record<string, number> = { 'Short-form video': 1, 'Long-form video': 1.5, 'Story set': 0.55, 'Static post': 0.75, 'Newsletter': 1.1, 'Podcast': 1.2 };
+      const baseRate = reach / 1000 * x.price * (formatFactor[x.format] ?? 1) * x.deliverableCount;
+      const production = x.hours * x.cost * x.deliverableCount;
+      const usage = baseRate * x.usageRights / 100;
+      const exclusivity = baseRate * 0.2 * x.exclusivityMonths;
+      const revision = baseRate * Math.max(0, x.revisionRounds - 1) * 0.1;
+      const suggested = baseRate + production + usage + exclusivity + revision;
+      return result('Sponsorship rate worksheet', money(suggested), `Working quote for ${x.deliverableCount} ${x.format.toLowerCase()} deliverable${x.deliverableCount === 1 ? '' : 's'} (${x.deliverables}): ${money(suggested)}.`, ['Replace estimated reach with recent average views for this format.', 'Price exclusivity by category and dates in the agreement.', 'Specify usage term, territory, paid amplification, and revisions in writing.'], [...baseAssumptions, 'Entered CPM is multiplied by estimated reach and a visible format factor; this is a negotiation worksheet, not a market-rate guarantee.', 'Production time is priced at the entered hourly rate for each deliverable.', `Usage premium is ${x.usageRights}% for ${x.usageMonths} months; exclusivity adds an illustrative 20% of base media value per month for ${x.exclusivityMonths} month(s).`, 'One revision round is included; additional rounds add an illustrative 10% of base media value each.'], [{ label: 'Estimated reach', value: Math.round(reach).toLocaleString() }, { label: 'Base media value', value: money(baseRate) }, { label: 'Production', value: money(production) }, { label: 'Usage rights', value: money(usage) }, { label: 'Exclusivity', value: money(exclusivity) }, { label: 'Extra revisions', value: money(revision) }]);
     }
     case 'membership-churn-predictor': {
       const atRisk = x.audience * x.conversion / 100;
-      return result('Retention risk sensitivity', `${Math.round(atRisk).toLocaleString()} members`, `If ${pct(x.conversion)} of ${x.audience.toLocaleString()} members churn in a period, modeled recurring revenue at risk is ${money(atRisk * x.price)}.`, ['Compare the rate against your own monthly cohort history.', 'Look at cancellation reasons and tenure by cohort.', 'Test one retention change and compare the next cohort.'], [...baseAssumptions, 'Transparent sensitivity calculation only; this is not a trained predictive model or individual risk score.'], [{ label: 'Assumed churn', value: pct(x.conversion) }, { label: 'Members at risk', value: Math.round(atRisk).toLocaleString() }, { label: 'Revenue at risk', value: money(atRisk * x.price) }]);
+      const historical = (x.recentChurn1 + x.recentChurn2 + x.recentChurn3) / 3;
+      const lower = Math.max(0, x.conversion - x.sensitivityDelta);
+      const higher = Math.min(100, x.conversion + x.sensitivityDelta);
+      const lowerAtRisk = x.audience * lower / 100;
+      const higherAtRisk = x.audience * higher / 100;
+      return result('Retention sensitivity worksheet', `${Math.round(atRisk).toLocaleString()} members`, `At an assumed ${pct(x.conversion)} churn rate, about ${Math.round(atRisk).toLocaleString()} of ${x.audience.toLocaleString()} members may leave in the selected period, representing ${money(atRisk * x.price)} in recurring revenue.`, ['Compare the three entered cohort rates with the current period on the same billing basis.', 'Investigate cancellation reasons and tenure before choosing a retention change.', 'Compare the next observed cohort; the scenarios do not predict individual behavior.'], [...baseAssumptions, 'This is transparent cohort sensitivity analysis, not a trained prediction or individual risk score.', `Three entered historical rates average ${pct(historical)}.`, `At ${pct(lower)}, modeled attrition is ${Math.round(lowerAtRisk)} members (${money(lowerAtRisk * x.price)}).`, `At ${pct(higher)}, modeled attrition is ${Math.round(higherAtRisk)} members (${money(higherAtRisk * x.price)}).`], [{ label: 'Baseline churn', value: pct(x.conversion) }, { label: 'Three-period average', value: pct(historical) }, { label: `Lower (${pct(lower)})`, value: `${Math.round(lowerAtRisk)} members · ${money(lowerAtRisk * x.price)}` }, { label: `Higher (${pct(higher)})`, value: `${Math.round(higherAtRisk)} members · ${money(higherAtRisk * x.price)}` }]);
     }
     case 'creator-agency-os':
-      return result('Agency weekly workspace', `${x.hours} h · ${money(x.cost)}`, `${x.name}: ${x.description}`, ['Add creators and assign a clear owner.', 'Tie each campaign to deliverables, due dates, and approvals.', 'Record invoices and payments separately from projected revenue.'], [...baseAssumptions, 'This starter brief is kept in local browser storage; it is not synced to a team.']);
+      return result('Campaign operating brief', `${x.hours} team hours · ${money(x.cost)}`, `${x.name}: ${x.description}`, ['Assign a named owner to each deliverable.', 'Record due dates, approval status, and dependencies in the local task board.', 'Track contracted, invoiced, and paid amounts separately before reporting cash collected.'], [...baseAssumptions, 'This campaign brief and task board are stored only in this browser; there is no team sync or client record system.'], [{ label: 'Budget', value: money(x.cost) }, { label: 'Capacity', value: `${x.hours} hours` }, { label: 'Next action', value: x.task }, { label: 'Due', value: x.deadline }]);
     case 'digital-product-launch-planner':
-      return result('Launch plan economics', money(net), `At ${Math.round(x.audience * x.conversion / 100)} modeled buyers × ${money(x.price)}, gross is ${money(gross)} and the entered launch cost leaves ${money(net)} before fees and tax.`, ['Week 1: interview target buyers and validate the promise.', 'Week 2: publish a minimum offer and collect explicit interest.', 'Launch: measure paid conversion, refunds, and support load.'], baseAssumptions, [{ label: 'Gross scenario', value: money(gross) }, { label: 'Launch cost', value: money(x.cost) }, { label: 'Net before fees', value: money(net) }]);
+      { const fees = gross * x.feeRate / 100; const netAfterFees = gross - fees - x.cost;
+      return result('Launch plan economics', money(netAfterFees), `At ${Math.round(x.audience * x.conversion / 100)} modeled buyers × ${money(x.price)}, gross is ${money(gross)}. After ${pct(x.feeRate)} estimated fees and ${money(x.cost)} entered launch costs, the scenario leaves ${money(netAfterFees)} before tax and refunds.`, ['Validate the promise with target buyers before building the full product.', `Set a weekly milestone across the ${x.launchWeeks}-week runway.`, 'Measure paid conversion, refunds, and support load after launch.'], [...baseAssumptions, 'Fee rate is an editable estimate; payment and platform fees vary.', 'Taxes, refunds, and unentered costs are excluded.'], [{ label: 'Gross scenario', value: money(gross) }, { label: 'Estimated fees', value: money(fees) }, { label: 'Launch costs', value: money(x.cost) }, { label: 'Net before tax/refunds', value: money(netAfterFees) }]); }
     case 'creator-content-offer-planner': {
       const buyers = Math.round(x.audience * x.conversion / 100);
-      return result('Offer and publishing scenario', `${buyers.toLocaleString()} buyers`, `${x.name} at ${money(x.price)} with a ${pct(x.conversion)} conversion assumption models ${money(gross)} gross revenue.`, ['Tier 1: free useful introduction that earns attention.', 'Tier 2: focused paid outcome at the entered price.', 'Bundle: add a relevant template or office hour, then test demand.'], baseAssumptions, [{ label: 'Starter offer', value: money(x.price) }, { label: 'Bundle idea', value: `${money(x.price * 1.5)} (proposed test)` }, { label: 'Gross scenario', value: money(gross) }]);
+      const tiers = x.offerTiers.split(/\r?\n/).map(line => line.split('|').map(value => value.trim())).filter(parts => parts.length >= 2 && parts[0] && Number.isFinite(Number(parts[1])) && Number(parts[1]) >= 0).slice(0, 5);
+      const tierRows = tiers.map(([label, amount]) => ({ label: `Tier: ${label}`, value: money(Number(amount)) }));
+      return result('Offer ladder worksheet', `${buyers.toLocaleString()} modeled buyers`, `${x.name} at ${money(x.price)} and a ${pct(x.conversion)} conversion assumption models ${money(gross)} gross revenue at the core tier.`, ['Give each tier a distinct audience outcome, not only more content.', 'Interview buyers before treating the conversion assumption as evidence.', 'Publish one clear next action and review support load after the first sales.'], [...baseAssumptions, 'Tier prices and buyer conversion are user-entered scenarios; no demand data is connected.'], [{ label: 'Core tier', value: money(x.price) }, { label: 'Modeled core revenue', value: money(gross) }, ...tierRows]);
     }
     case 'terrible-business-idea-detector': {
-      const demand = Math.min(30, x.conversion * 0.3), differentiation = Math.min(25, x.engagement * 3), economics = net > 0 ? 25 : Math.max(0, 25 + net / Math.max(x.cost, 1) * 25), acquisition = x.audience > 0 ? 10 : 0, execution = x.hours < 20 ? 10 : 5;
+      const evidencePoints: Record<string, number> = { 'Unverified idea': 3, 'Customer interviews': 10, 'Active waitlist': 15, 'Paid preorders': 25 };
+      const demand = evidencePoints[x.marketEvidence] ?? 3, differentiation = Math.round(x.differentiation * 2.5), economics = net >= 0 ? 20 : Math.max(0, 20 + net / Math.max(x.testBudget, 1) * 20), acquisition = x.audience > 0 ? 15 : 0, execution = x.hours <= 20 ? 15 : x.hours <= 40 ? 10 : 5;
       const score = Math.round(demand + differentiation + economics + acquisition + execution);
-      return result(score >= 65 ? 'Not terrible. Prove it.' : score >= 40 ? 'Interesting, with homework.' : 'Idea needs a reality check.', `${score}/100`, `Heuristic stress test for ${x.name}. Demand ${Math.round(demand)}/30 · differentiation ${Math.round(differentiation)}/25 · economics ${Math.round(economics)}/25 · acquisition ${acquisition}/10 · execution ${execution}/10.`, ['Ask five target buyers how they solve this today.', 'Compare two alternatives and state what is distinct.', 'Run one low-cost paid test before building more.'], [...baseAssumptions, 'Heuristic checklist score, not market research or investment advice.']);
+      return result(score >= 65 ? 'Not terrible. Prove it.' : score >= 40 ? 'Interesting, with homework.' : 'Idea needs a reality check.', `${score}/100`, `Heuristic stress test for ${x.name}. Evidence ${demand}/25 · differentiation ${differentiation}/25 · economics ${Math.round(economics)}/20 · reachability ${acquisition}/15 · test effort ${execution}/15.`, ['Ask five target buyers how they solve this today.', 'Compare alternatives and state what your idea does differently.', `Set a stop limit of ${money(x.testBudget)} and test the weakest assumption first.`], [...baseAssumptions, `Evidence level selected: ${x.marketEvidence}.`, 'The score weights user-selected evidence, differentiation, rough test economics, reachable buyers, and effort; it is not market research or investment advice.']);
     }
     case 'corporate-bs-translator': {
       const plain = x.description.replace(/circle back/gi, 'follow up').replace(/leverage/gi, 'use').replace(/synerg(y|ies)/gi, 'work together').replace(/paradigm shift/gi, 'major change').replace(/ideate/gi, 'think of ideas').replace(/low-hanging fruit/gi, 'easy first step').replace(/move the needle/gi, 'improve the result').replace(/bandwidth/gi, 'time').replace(/disrupt(ion|ive)?/gi, 'change').replace(/best-in-class/gi, 'strong').replace(/deep dive/gi, 'review').replace(/at the end of the day/gi, 'ultimately');
-      return result('Plain language', 'Jargon removed where recognized', plain, ['Name who owns the action.', 'Add a deadline and measurable result.', 'Review the original claim for accuracy.'], [...baseAssumptions, 'Offline phrase rules only. Unrecognized language is preserved.']);
+      const audienceLabel = x.audienceType.toLowerCase();
+      const cta = x.cta.trim() || 'Confirm the next step';
+      return result('Plain language', 'Jargon removed where recognized', `${plain}\n\nNext step for ${audienceLabel}: ${cta} by ${x.deadline}.`, ['Check that the translation preserves the original intent.', 'Replace the next step and deadline with an owned commitment.', 'Review before sending; this local phrase list can miss context.'], [...baseAssumptions, 'Offline phrase substitutions only; unrecognized language is preserved.', 'The original statement is not independently fact-checked.']);
     }
     case 'side-hustle-reality-checker': {
-      const netHourly = (gross - x.cost) / Math.max(x.hours, 1);
-      const breakEven = x.price > 0 ? Math.ceil(x.cost / x.price) : 0;
-      return result('Side hustle math', `${money(netHourly)} / hour`, `${money(gross)} modeled revenue less ${money(x.cost)} expenses over ${x.hours} hours. Break-even is ${breakEven} sales at ${money(x.price)} each.`, ['Include unpaid admin, acquisition, taxes, and refund time.', 'Track actual paid orders for a full cycle.', 'Set a time and cash limit for the next experiment.'], baseAssumptions, [{ label: 'Gross', value: money(gross) }, { label: 'Expenses', value: money(x.cost) }, { label: 'Effective hourly', value: money(netHourly) }]);
+      const fees = gross * x.feeRate / 100;
+      const totalHours = x.hours + x.supportHours;
+      const netBeforeTax = gross - x.cost - x.fixedCost - fees;
+      const netHourly = netBeforeTax / Math.max(totalHours, 1);
+      const contribution = x.price * (1 - x.feeRate / 100) - x.variableCost;
+      const breakEven = contribution > 0 ? Math.ceil((x.cost + x.fixedCost) / contribution) : Infinity;
+      return result('Side hustle unit economics', `${money(netHourly)} / hour`, `${money(gross)} modeled sales less ${money(x.cost + x.fixedCost)} fixed costs and ${money(fees)} estimated fees leaves ${money(netBeforeTax)} before tax across ${totalHours} entered hours.`, ['Include refunds, acquisition time, supplies, and tax in your real ledger.', 'Compare the contribution per sale with fixed monthly costs.', 'Review actual paid orders after a full operating cycle.'], [...baseAssumptions, 'This estimate uses monthly customer volume × sales conversion × price; enter actual orders and expenses for reporting.', 'Estimated fee rate is editable and does not replace processor statements.', 'Tax reserves are excluded from net hourly estimate.'], [{ label: 'Gross', value: money(gross) }, { label: 'Estimated fees', value: money(fees) }, { label: 'Contribution / sale', value: money(contribution) }, { label: 'Break-even sales', value: Number.isFinite(breakEven) ? String(breakEven) : 'Not reached' }, { label: 'Hours including support', value: String(totalHours) }, { label: 'Effective hourly before tax', value: money(netHourly) }]);
     }
     case 'website-roast-machine': {
       const words = x.description.trim().split(/\s+/).length;
-      const cta = /\b(buy|book|start|join|try|download|contact|subscribe|get)\b/i.test(x.description);
+      const cta = /\b(buy|book|start|join|try|download|contact|subscribe|get|apply|request|see)\b/i.test(x.cta || x.description);
+      const audience = /\b(for|to)\s+\w+/i.test(x.description);
+      const outcome = /\b(help|save|grow|build|launch|reduce|increase|improve|deliver)\b/i.test(x.description);
+      const proof = x.proof.trim().length > 0;
       const roast = words > 80 ? 'Your hero copy is doing a director’s cut. Give visitors the trailer first.' : words < 18 ? 'That headline is so mysterious it may need its own detective.' : 'The copy has a pulse. Now make the promise impossible to miss.';
-      return result('The friendly roast', cta ? 'CTA spotted' : 'CTA missing', `${roast} ${cta ? 'A next step appears in the copy.' : 'No clear action word showed up.'} This check used your pasted text only; no URL was fetched.`, ['Lead with a specific audience and outcome.', 'Use one action label that says what happens next.', 'Ask a first-time visitor what they think you sell.'], [...baseAssumptions, `Word count: ${words}. CTA check: simple offline keyword scan.`]);
+      return result('The friendly roast', `${[audience, outcome, cta, proof].filter(Boolean).length}/4 checks`, `${roast} This copy was assessed locally; no page or URL was fetched.`, ['Name the audience in the first line.', 'Say what changes for that audience.', 'Use a concrete action and add one verified proof point.'], [...baseAssumptions, `Audience named: ${audience}. Outcome verb found: ${outcome}. CTA found: ${cta}. User supplied proof: ${proof}.`, 'These are simple text checks, not a design or conversion audit.'], [{ label: 'Word count', value: String(words) }, { label: 'Audience', value: audience ? 'Signal found' : 'Unclear' }, { label: 'Outcome', value: outcome ? 'Signal found' : 'Unclear' }, { label: 'Action', value: cta ? 'Signal found' : 'Unclear' }, { label: 'Proof point', value: proof ? 'Provided' : 'Missing' }]);
     }
     case 'passive-income-bullshit-detector': {
-      const effectiveHourly = (gross - x.cost) / Math.max(x.hours, 1);
-      const score = Math.max(0, Math.min(100, 100 - x.hours * 2 - (x.cost > gross ? 25 : 0) - (x.conversion > 10 ? 20 : 0)));
-      return result('Passivity claim check', `${score}/100 passivity`, `${money(gross)} modeled revenue minus ${money(x.cost)} entered expenses across ${x.hours} hours. Effective hourly return: ${money(effectiveHourly)}. Higher score means fewer disclosed labor/cost flags, not guaranteed income.`, ['Count setup and recurring support hours.', 'Add platform, ad, refund, and replacement costs.', 'Treat any guaranteed-income claim as a warning sign.'], [...baseAssumptions, 'Passivity score is a transparent heuristic, not a probability of earning money.']);
+      const effectiveHours = x.hours + x.supportHours + x.setupHours / 6;
+      const effectiveHourly = (gross - x.cost - x.fixedCost) / Math.max(effectiveHours, 1);
+      const score = Math.max(0, Math.min(100, 100 - effectiveHours * 2 - (x.cost + x.fixedCost > gross ? 25 : 0) - (x.conversion > 10 ? 10 : 0)));
+      return result('Passive-income claim check', `${score}/100 passivity`, `${money(gross)} modeled revenue minus ${money(x.cost + x.fixedCost)} costs across ${effectiveHours.toFixed(1)} monthly-equivalent hours leaves ${money(effectiveHourly)} per hour before tax. Higher score means fewer disclosed labor and cost flags, not guaranteed income.`, ['Count setup, ongoing support, moderation, replacement, and refund work.', 'Add platform, advertising, and tax costs that apply to your model.', 'Treat guaranteed-income claims as a warning sign and verify the underlying records.'], [...baseAssumptions, 'Passivity score is an illustrative workload-and-cost checklist, not a probability of earning money.', 'One-time setup hours are spread across six months for comparison; change that assumption for your situation.'], [{ label: 'Modeled gross', value: money(gross) }, { label: 'Entered monthly costs', value: money(x.cost + x.fixedCost) }, { label: 'Monthly-equivalent hours', value: effectiveHours.toFixed(1) }, { label: 'Effective hourly', value: money(effectiveHourly) }]);
     }
     case 'ai-excuse-generator': {
       const tone = x.tone.toLowerCase();
       const openings: Record<string, string> = { professional: 'A quick update:', friendly: 'Hey, quick heads-up:', dramatic: 'Alas, a small plot twist:', absurd: 'The spreadsheet gremlins have filed a motion:' };
       const absurdity = x.absurdity >= 4 ? ' I am recalibrating the plan with fewer gremlins.' : '';
-      return result('Excuse draft (check that it is true)', tone, `${openings[tone] ?? openings.friendly} I need to adjust the plan for ${x.name}: ${x.description}.${absurdity} I will send a realistic next step by [date].`, ['Replace the bracket with a date you can meet.', 'Keep the explanation honest and specific.', 'Send it yourself only if it fits the situation.'], [...baseAssumptions, 'Template-based text; no AI service was called.']);
+      return result('Honest update draft (review before sending)', tone, `${openings[tone] ?? openings.friendly} I need to adjust the plan for ${x.name}: ${x.description}.${absurdity} I will ${x.accountability} by ${x.deadline}.`, ['Confirm that every sentence is accurate.', 'Replace the date with a commitment you can meet.', 'Review and send it yourself only if it fits the situation.'], [...baseAssumptions, 'Template-based text; no AI service was called.']);
     }
     case 'is-this-saas-worth-paying-for': {
       const monthlyValue = x.timeSaved * x.price;
       const annualCost = x.cost * 12;
       const breakEvenHours = x.price > 0 ? x.cost / x.price : Infinity;
       const roi = x.cost > 0 ? (monthlyValue - x.cost) / x.cost * 100 : 0;
-      return result('Subscription value check', money(monthlyValue - x.cost), `${x.timeSaved} hours saved × ${money(x.price)}/hour = ${money(monthlyValue)} monthly time value against ${money(x.cost)} monthly price.`, ['Measure time saved during a real trial.', 'Include onboarding, switching, and unused seats.', 'Cancel if measured value stays below cost.'], [...baseAssumptions, `Annual subscription cost at this price: ${money(annualCost)}.`, `Break-even time saved: ${Number.isFinite(breakEvenHours) ? breakEvenHours.toFixed(1) : 'not reachable'} hours/month.`, `Simple monthly ROI: ${pct(roi)}.`]);
+      const monthlyUse = x.usesPerMonth;
+      const valuePerUse = monthlyUse > 0 ? monthlyValue / monthlyUse : 0;
+      const alternativeSavings = Math.max(0, x.recurringCost);
+      return result('Subscription value check', money(monthlyValue + alternativeSavings - x.cost), `${x.timeSaved} hours saved × ${money(x.price)}/hour = ${money(monthlyValue)} monthly time value, plus ${money(alternativeSavings)} entered alternative savings, against ${money(x.cost)} monthly price.`, ['Measure time saved across several real uses, not a best-case demo.', 'Include onboarding, switching time, taxes, and unused seats.', 'Compare measured benefit with the subscription and any lower-cost alternative.'], [...baseAssumptions, `Annual subscription cost at this price: ${money(annualCost)}.`, `Break-even time saved without alternative savings: ${Number.isFinite(breakEvenHours) ? breakEvenHours.toFixed(1) : 'not reached'} hours/month.`, `Simple time-value ROI: ${pct(roi)}.`, `Estimated value per monthly use at ${monthlyUse} uses: ${money(valuePerUse)}.`], [{ label: 'Monthly time value', value: money(monthlyValue) }, { label: 'Alternative savings', value: money(alternativeSavings) }, { label: 'Monthly price', value: money(x.cost) }, { label: 'Net entered benefit', value: money(monthlyValue + alternativeSavings - x.cost) }]);
     }
     case 'startup-graveyard-analyzer': {
-      const risks = [x.conversion < 1 && 'Demand relies on an untested conversion assumption.', x.cost > gross && 'Entered costs exceed the gross revenue scenario.', x.hours > 40 && 'The operating workload may be hard to sustain.', !/customer|buyer|user|client/i.test(x.description) && 'No buyer evidence is described.'].filter(Boolean) as string[];
-      return result('Failure mode review', `${risks.length} open risk${risks.length === 1 ? '' : 's'}`, `${x.name}: ${x.description}. ${risks.join(' ') || 'The supplied scenario identifies early evidence; test whether it holds at larger scale.'}`, ['Separate observed facts from assumptions.', 'Interview customers or users; do not infer market history.', 'Choose a cheap test that could disprove the core belief.'], [...baseAssumptions, 'No external company or startup facts are looked up or invented.']);
+      const risks = [x.conversion < 1 && 'Demand relies on an untested conversion assumption.', x.cost + x.fixedCost > gross && 'Entered costs exceed the gross revenue scenario.', x.hours + x.supportHours > 40 && 'The operating workload may be hard to sustain.', !/customer|buyer|user|client/i.test(x.description) && 'No buyer evidence is described.', x.runwayMonths < 3 && 'The entered runway is short for repeated testing.'].filter(Boolean) as string[];
+      return result('Failure mode review', `${risks.length} open risk${risks.length === 1 ? '' : 's'}`, `${x.name}: ${x.description}. Most fragile assumption selected: ${x.weakPoint}. ${risks.join(' ') || 'The supplied scenario identifies early evidence; test whether it holds at larger scale.'}`, ['Separate observed facts from assumptions.', `Test the selected weak point first: ${x.weakPoint}.`, 'Choose a low-cost test that could disprove the core belief.'], [...baseAssumptions, `Entered runway: ${x.runwayMonths} months.`, 'No external company or startup facts are looked up or invented.']);
     }
     default: throw new Error('This tool is not in the product registry.');
   }
