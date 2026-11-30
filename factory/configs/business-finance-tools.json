@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "Business Finance Tools",
+    "slug": "business-finance-tools",
+    "githubRepository": "JFeimster/business-finance-tools",
+    "description": "A financial tools directory for small businesses, operators, ecommerce sellers and advisors."
+  },
+  "sourceRepository": {
+    "owner": "JFeimster",
+    "repo": "flash-ui-portfolio",
+    "ref": "main",
+    "registryPath": "data/collections-registry.json",
+    "mode": "remote"
+  },
+  "collections": [
+    { "id": "business-calculators", "applicationId": "finance-tools", "themeId": "quiet-intelligence-os" },
+    { "id": "finops-cashflow-automation", "applicationId": "finance-tools", "themeId": "quiet-intelligence-os" },
+    { "id": "ecommerce-marketplace", "applicationId": "finance-tools", "themeId": "quiet-intelligence-os" }
+  ],
+  "applications": [
+    { "id": "finance-tools", "name": "Business Finance Tools", "root": "apps/finance-tools", "port": 3100, "themeId": "quiet-intelligence-os", "deploymentProjectName": "business-finance-tools" }
+  ],
+  "integrations": [],
+  "releasePolicy": "fast-beta"
+}

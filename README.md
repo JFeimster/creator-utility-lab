@@ -19,3 +19,7 @@ Use the existing release script with exact task-owned paths:
 Routine local tests are skipped by default. Add -RunLocalTests to opt in. GitHub Actions independently validates **main pushes and PRs** and publishes an Actions job summary plus JSON release artifact; Vercel deploys main independently and is not held behind post-push test results.
 
 Read AGENTS.md and docs/fast-release-os.md for route classification, explicit staging and risks. A pushed commit is not proof that CI or production verification has passed.
+
+## Reusable Product Factory
+
+`factory/` contains a configuration-driven generator for separate Flash UI product monorepos. Start with [factory/README.md](factory/README.md) and its Business Finance Tools example. Generation is local-only; it does not create a remote repository or deployment.

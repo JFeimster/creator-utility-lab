@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flash-ui.invalid/product-factory/project-config.schema.json",
+  "title": "Flash UI Product Factory project configuration",
+  "type": "object",
+  "required": ["schemaVersion", "project", "sourceRepository", "collections", "applications", "releasePolicy"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "project": {
+      "type": "object", "required": ["name", "slug", "githubRepository"],
+      "properties": {
+        "name": { "type": "string", "minLength": 3 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "githubRepository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "description": { "type": "string" }
+      }, "additionalProperties": false
+    },
+    "sourceRepository": {
+      "type": "object", "required": ["owner", "repo", "ref", "registryPath", "mode"],
+      "properties": {
+        "owner": { "type": "string" }, "repo": { "type": "string" }, "ref": { "type": "string" },
+        "registryPath": { "type": "string" }, "mode": { "enum": ["local", "remote"] }
+      }, "additionalProperties": false
+    },
+    "collections": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "applicationId", "themeId"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "sourcePath": { "type": "string" }, "applicationId": { "type": "string" },
+          "themeId": { "type": "string" }, "localThemeExtension": { "type": "object" }
+        }, "additionalProperties": false
+      }
+    },
+    "applications": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "name", "root", "port", "themeId"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "name": { "type": "string" }, "root": { "type": "string" },
+          "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+          "themeId": { "type": "string" }, "deploymentProjectName": { "type": "string" }
+        }, "additionalProperties": false
+      }
+    },
+    "integrations": { "type": "array", "items": { "type": "string" } },
+    "releasePolicy": { "enum": ["fast-beta"] }
+  },
+  "additionalProperties": false
+}

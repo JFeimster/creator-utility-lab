@@ -10,7 +10,8 @@
     "test": "vitest run",
     "check:registry": "node scripts/check-registry.mjs",
     "lint": "node scripts/lint.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "factory:test": "node --test factory/tests/*.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",
