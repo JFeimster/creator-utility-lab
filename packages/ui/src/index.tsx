@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Copy, Download, FlaskConical, RotateCcw, Search, Share2, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Copy, Download, FlaskConical, RotateCcw, Search, Share2, Sparkles, BadgeDollarSign, BriefcaseBusiness, ChartNoAxesCombined, CircleHelp, FileText, Flame, Lightbulb, Megaphone, MessageSquareText, Microscope, Rocket, Scale, ShieldAlert, ShoppingBag, TrendingDown, WandSparkles, Workflow, type LucideIcon } from 'lucide-react';
 import type { Product } from '@lab/registry';
 import { products, toolDescriptions } from '@lab/registry';
 import { evaluate, mapRevenueCsv, parseCsv, type RevenueMapping, type ToolResult } from '@lab/tool-engine';
@@ -12,8 +12,12 @@ const EMBEDDABLE = new Set(['creator-sponsorship-rate-calculator', 'membership-c
 const SHARE_STORAGE_NOTICE = 'Scenarios are saved only in this browser. They are not synced, uploaded, or included in public links.';
 
 export function Header({ active }: { active: 'lab' | 'creator' | 'strange' }) {
-  return <header className="header"><a className="brand" href={appUrls[active]}><span className="brand-mark">{active === 'creator' ? '◉' : active === 'strange' ? '✳' : '◈'}</span><span>{active === 'creator' ? 'Creator Studio' : active === 'strange' ? 'Strange Little Tools' : 'Creator Utility Lab'}</span></a><nav aria-label="Main navigation"><a aria-current={active === 'lab' ? 'page' : undefined} href={appUrls.lab}>Lab</a><a aria-current={active === 'creator' ? 'page' : undefined} href={appUrls.creator}>Creator Studio</a><a aria-current={active === 'strange' ? 'page' : undefined} href={appUrls.strange}>Strange Tools</a></nav><span className="local-badge">LOCAL MODE</span></header>;
+  const randomTool=()=>{const list=active==='strange'?products.filter(p=>p.collectionId==='strange-little-tools'):products;const p=list[Math.floor(Math.random()*list.length)];const app=p.collectionId==='creator-economy-products'?'creator':'strange';window.location.href=`${appUrls[app]}${p.localPath}`;};
+  return <header className={`header header-${active}`}><a className="brand" href={appUrls[active]}><span className="brand-mark" aria-hidden>{active === 'creator' ? '◉' : active === 'strange' ? '✳' : '◈'}</span><span>{active === 'creator' ? 'Creator Studio' : active === 'strange' ? 'Strange Little Tools' : 'Creator Utility Lab'}</span></a><nav aria-label="Main navigation">{active==='lab'?<><a href={`${appUrls.lab}#tools`}>Explore Tools</a><a href={appUrls.creator}>Creator Studio</a><a href={appUrls.strange}>Strange Little Tools</a><a href={`${appUrls.lab}/about`}>About</a></>:active==='creator'?<><a href={`${appUrls.creator}/#revenue`}>Revenue</a><a href={`${appUrls.creator}/#launch`}>Launch &amp; offers</a><a href={`${appUrls.creator}/#build`}>Build &amp; operate</a><a href={appUrls.lab}>Lab</a><a href={appUrls.strange}>Strange</a></>:<><a href={`${appUrls.strange}#cabinet`}>Browse tools</a><button className="header-random" type="button" onClick={randomTool}>Surprise me <ArrowRight size={14}/></button><a href={appUrls.lab}>Lab</a><a href={appUrls.creator}>Creator Studio</a></>}</nav></header>;
 }
+
+const productIcons: Record<string,LucideIcon>={'creator-portfolio-builder':FileText,'fan-revenue-intelligence':ChartNoAxesCombined,'creator-sponsorship-rate-calculator':Megaphone,'membership-churn-predictor':TrendingDown,'creator-agency-os':Workflow,'digital-product-launch-planner':Rocket,'creator-content-offer-planner':ShoppingBag,'terrible-business-idea-detector':Lightbulb,'corporate-bs-translator':MessageSquareText,'side-hustle-reality-checker':Scale,'website-roast-machine':Flame,'passive-income-bullshit-detector':ShieldAlert,'ai-excuse-generator':WandSparkles,'is-this-saas-worth-paying-for':BadgeDollarSign,'startup-graveyard-analyzer':Microscope};
+export function ProductMark({id,className=''}:{id:string;className?:string}){const Icon=productIcons[id]??CircleHelp;return <span className={`product-mark ${className}`} aria-hidden="true"><Icon size={19} strokeWidth={1.8}/></span>}
 
 export function Catalog({ collection = 'all' }: { collection?: string }) {
   const [query, setQuery] = useState('');
