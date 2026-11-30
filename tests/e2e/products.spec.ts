@@ -6,6 +6,7 @@ for (const product of registry.entries) {
   const base = apps[product.collectionId];
   test(`${product.id}: route loads and a sample produces output`, async ({ page }) => {
     await page.goto(`${base}${product.localPath}`);
+    await expect.poll(() => page.locator('.tool-intro-art').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByRole('heading', { name: product.title, exact: true })).toBeVisible();
     const form = page.locator('form').first();
     await form.locator('textarea[name="description"]').fill('A specific user needs a clear outcome from this useful test idea.');
@@ -16,6 +17,7 @@ for (const product of registry.entries) {
 
 test('hub search filters products and creator collection links open the right app', async ({ page }) => {
   await page.goto('http://127.0.0.1:3000');
+  await expect.poll(() => page.locator('.lab-tool-card .product-artwork').evaluateAll(images => images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await page.getByRole('textbox', { name: 'Search tools' }).fill('sponsorship');
   await expect(page.getByRole('link', { name: /Creator Sponsorship Rate Calculator/ })).toHaveAttribute('href', /3001\/tools\/creator-sponsorship-rate-calculator/);
   await expect(page.locator('.lab-tool-card')).toHaveCount(1);
@@ -24,7 +26,11 @@ test('hub search filters products and creator collection links open the right ap
 test('catalog fits a narrow mobile viewport and keeps primary navigation reachable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('http://127.0.0.1:3000');
-  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+  await page.locator('.mobile-menu summary').click();
+  const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+  await expect(nav.getByRole('link', { name: 'All tools' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'About' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Strange Little Tools' })).toBeVisible();
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 });
@@ -62,6 +68,7 @@ test('portfolio preview updates as fields change and exports a standalone HTML d
   await page.getByLabel('Creator / brand name').fill('Northstar Studio');
   await expect(page.locator('.portfolio-cover')).toContainText('Northstar Studio');
   await page.getByRole('button', { name: 'Run the tool' }).click();
+  await page.locator('.export-options summary').click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download HTML portfolio' }).click();
   const download = await downloadPromise;

@@ -1,0 +1,3 @@
+import { NextResponse } from 'next/server';
+import { embeddableProductIds, products, toolDescriptions } from '@lab/registry';
+export function GET() { return NextResponse.json({ schemaVersion: 1, attribution: 'Creator Utility Lab', embeds: embeddableProductIds.map(id => { const product = products.find(item => item.id === id)!; const base = product.collectionId === 'creator-economy-products' ? process.env.NEXT_PUBLIC_CREATOR_STUDIO_URL || 'http://localhost:3001' : process.env.NEXT_PUBLIC_STRANGE_TOOLS_URL || 'http://localhost:3002'; return { id, title: product.title, description: toolDescriptions[id], url: `${base}${product.localPath}?embed=1`, attribution: `${base}${product.localPath}` }; }) }); }

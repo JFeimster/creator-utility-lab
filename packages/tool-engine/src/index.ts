@@ -133,11 +133,25 @@ export function evaluate(id: string, raw: unknown): ToolResult {
     case 'website-roast-machine': {
       const words = x.description.trim().split(/\s+/).length;
       const cta = /\b(buy|book|start|join|try|download|contact|subscribe|get|apply|request|see)\b/i.test(x.cta || x.description);
-      const audience = /\b(for|to)\s+\w+/i.test(x.description);
       const outcome = /\b(help|save|grow|build|launch|reduce|increase|improve|deliver)\b/i.test(x.description);
+      const normalize = (value: string) => value.toLocaleLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+      const copy = normalize(x.description);
+      const intended = normalize(x.audienceType);
+      const audienceWords = intended.split(' ').filter(word => word.length > 2);
+      const inconsistentAudience = !!intended && [`not for ${intended}`, `not aimed at ${intended}`, `exclude ${intended}`, `excluding ${intended}`].some(phrase => copy.includes(phrase));
+      const exactAudience = !!intended && !inconsistentAudience && copy.includes(intended);
+      const keywordMatch = !inconsistentAudience && !exactAudience && audienceWords.length > 0 && audienceWords.some(word => copy.split(' ').includes(word));
+      const audience = exactAudience || keywordMatch;
       const proof = x.proof.trim().length > 0;
+      const checks = [
+        inconsistentAudience ? `The copy explicitly excludes the supplied audience “${x.audienceType.trim()}.”` : audience ? (exactAudience ? `The copy explicitly names “${x.audienceType.trim()}.”` : `The copy includes audience term(s) related to “${x.audienceType.trim()},” but does not state the full audience phrase.`) : intended ? `The supplied audience “${x.audienceType.trim()}” does not appear clearly in the copy.` : 'No intended audience was supplied.',
+        outcome ? 'The copy contains a recognizable outcome verb.' : 'No clear outcome verb was found in the copy.',
+        cta ? `A recognizable action appears in “${x.cta.trim() || x.description}.”` : 'No recognizable action was found in the CTA or copy.',
+        proof ? 'A proof point was supplied by the user; it has not been independently verified.' : 'No proof point was supplied.'
+      ];
       const roast = words > 80 ? 'Your hero copy is doing a director’s cut. Give visitors the trailer first.' : words < 18 ? 'That headline is so mysterious it may need its own detective.' : 'The copy has a pulse. Now make the promise impossible to miss.';
-      return result('The friendly roast', `${[audience, outcome, cta, proof].filter(Boolean).length}/4 checks`, `${roast} This copy was assessed locally; no page or URL was fetched.`, ['Name the audience in the first line.', 'Say what changes for that audience.', 'Use a concrete action and add one verified proof point.'], [...baseAssumptions, `Audience named: ${audience}. Outcome verb found: ${outcome}. CTA found: ${cta}. User supplied proof: ${proof}.`, 'These are simple text checks, not a design or conversion audit.'], [{ label: 'Word count', value: String(words) }, { label: 'Audience', value: audience ? 'Signal found' : 'Unclear' }, { label: 'Outcome', value: outcome ? 'Signal found' : 'Unclear' }, { label: 'Action', value: cta ? 'Signal found' : 'Unclear' }, { label: 'Proof point', value: proof ? 'Provided' : 'Missing' }]);
+      const failed = [inconsistentAudience && 'Resolve the conflict between the supplied target audience and language that excludes them.', !audience && !inconsistentAudience && 'Name or clarify the intended audience in the copy.', !outcome && 'State a specific change or result the offer helps deliver.', !cta && 'Add a clear action visitors can take.', !proof && 'Add one concrete proof point, then verify it before publishing.'].filter(Boolean) as string[];
+      return result('The friendly roast', `${[audience, outcome, cta, proof].filter(Boolean).length}/4 checks`, `${roast} ${inconsistentAudience ? `The copy appears to exclude ${x.audienceType.trim()}, which conflicts with the supplied target audience.` : exactAudience ? `The copy names ${x.audienceType.trim()}.` : keywordMatch ? 'A related audience term appears, but the full audience is not explicit.' : 'The intended audience is not clearly stated in the copy.'} This copy was assessed locally; no page or URL was fetched.`, failed.length ? failed : ['Keep the audience, outcome, action, and proof together in the first screen.', 'Test the message with a real visitor and compare what they understand.', 'Review any proof claim against its source before publishing.'], [...baseAssumptions, ...checks, 'Audience phrase and keyword matches are simple local text rules; they do not infer customer fit.', 'These are copy checks, not a fetched website, design, or conversion audit.'], [{ label: 'Word count', value: String(words) }, { label: 'Audience', value: inconsistentAudience ? 'Contradicted in copy' : exactAudience ? 'Explicitly mentioned' : keywordMatch ? 'Related term only' : intended ? 'Not clearly mentioned' : 'Not supplied' }, { label: 'Outcome', value: outcome ? 'Signal found' : 'Not found' }, { label: 'Action', value: cta ? 'Signal found' : 'Not found' }, { label: 'Proof point', value: proof ? 'User supplied · unverified' : 'Not supplied' }]);
     }
     case 'passive-income-bullshit-detector': {
       const effectiveHours = x.hours + x.supportHours + x.setupHours / 6;

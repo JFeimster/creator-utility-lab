@@ -1,0 +1,2 @@
+import { NextResponse } from 'next/server';
+export function GET() { return NextResponse.json({ schemaVersion: 1, examples: [{ id: 'campaign-quote', title: 'Synthetic creator campaign quote', toolId: 'creator-sponsorship-rate-calculator', path: '/examples' }, { id: 'homepage-copy-check', title: 'Synthetic homepage clarity check', toolId: 'website-roast-machine', path: '/examples' }, { id: 'subscription-value', title: 'Synthetic subscription value scenario', toolId: 'is-this-saas-worth-paying-for', path: '/examples' }] }); }

@@ -1,0 +1,3 @@
+import { NextResponse } from 'next/server';
+import { embeddableProductIds, products, toolDescriptions } from '@lab/registry';
+export function GET() { return NextResponse.json({ schemaVersion: 1, generatedAt: 'request-time', tools: products.map(product => ({ id: product.id, title: product.title, category: product.category, collectionId: product.collectionId, description: toolDescriptions[product.id], path: product.localPath, implementationStatus: product.implementationStatus, embeddable: embeddableProductIds.includes(product.id as typeof embeddableProductIds[number]) })) }, { headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' } }); }
