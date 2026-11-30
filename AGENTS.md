@@ -1,52 +1,35 @@
-# Development-First Execution Directive
+# Creator Utility Lab — Fast Release OS
 
-## Design acceptance
+**Build features, run focused checks, release through existing infrastructure.** These instructions apply to repository development tasks; do not repeat a long workflow in each prompt.
 
-For frontend identity changes, inspect actual rendered desktop and mobile screenshots before merging. Check homepage composition, tool forms, populated results, errors, embeds, legal pages, navigation and computed contrast. Passing builds or functional tests alone does not establish visual acceptance. Preserve each app's independent visual system and keep source product IDs and routes intact.
+## Architecture
+- Private pnpm/Turborepo monorepo: apps/web, apps/creator-studio, apps/strange-tools.
+- Shared packages: ui, tool-engine, registry, themes, ai.
+- Preserve original data/source manifests, source product IDs, existing routes, production domains and pnpm lockfile.
+- Do not create duplicate backend services, app registries, ZIP tools or paid provider integrations.
+- Browser-local demos remain labeled as demonstrations; never imply live CRM, AI or payment connectivity without verification.
 
-**Build more. Ship faster. Preserve what works. Fix what breaks. Move forward.**
+## Default workflow
+1. Inspect affected code and dependencies only, rather than starting a full repository audit for every task.
+2. Implement working functionality. Fix code failures found during the authorized work.
+3. Run node scripts/codex-check.mjs --base origin/main for local deterministic validation. This does not install Chromium.
+4. For an explicitly authorized release, run pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Task title" from a feature branch.
+5. GitHub Actions performs risk-classified verification. Browser acceptance runs only when browser-critical surfaces change. Existing Vercel main connections perform automatic deployments.
+6. Return PR/merge SHA, changed apps/routes and actual remaining blockers. Review production via ChatGPT when needed instead of reopening broad site audits in an agent session.
 
-For authorized development and release work, inspect the real Git root and preserve unrelated files. Implement and validate the requested change before reporting progress. Continue through explicitly authorized GitHub, CI, deployment, and verification steps without pausing for routine decisions. Do not expose credentials, make paid AI calls, create paid infrastructure, bypass branch protections, or claim unverified success. If an unexpected external state-changing operation fails, diagnose it and stop that operation without retrying or trying another external mutation; report the actual blocker. Keep financial/provider outputs advisory and label assumptions, synthetic data, local rules, and unconfigured connections.
-
-## Repository map
-
-- `apps/web`: central product and collection discovery, port 3000
-- `apps/creator-studio`: seven creator business tools, port 3001
-- `apps/strange-tools`: eight experimental tools, port 3002
-- `packages/ui`: shared interactive catalogs and tool interface
-- `packages/tool-engine`: validated deterministic calculations and assessments
-- `packages/registry`: source-linked product list
-- `packages/themes`: imported Quiet Intelligence OS tokens
-- `packages/ai`: server-only, currently unconfigured provider boundary
-- `data/source`: unmodified Flash UI reference data
-- `data/product-registry.json`: source-derived product metadata with local route additions
+## Safety and verification
+- scripts/release-risk.mjs decides light, standard and critical scopes; unknown paths fail closed.
+- Shared UI, app layouts/navigation, auth, APIs and browser contracts require pre-merge browser acceptance. Frontend brand/identity redesign requires rendered desktop/mobile visual inspection when materially changed.
+- Shared business logic, provider boundaries, package/build configuration and release tooling require deterministic CI. Original data/source is protected.
+- Never bypass required checks or branch protections. Diagnose unexpected external state-change failures read-only; do not repeat failed mutations blindly.
+- Don't send real messages, make paid calls, expose secrets, or change external systems without the user's specific authorization.
 
 ## Commands
+- pnpm dev — launch three apps on ports 3000, 3001, 3002
+- pnpm lint; pnpm check:registry; pnpm test; pnpm typecheck; pnpm build — source checks
+- pnpm test:e2e — browser suite, delegated to critical CI
+- node scripts/release-risk.mjs --base origin/main — classify committed changes
+- node scripts/codex-check.mjs --base origin/main — inspect local changes and validate
+- pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "..." — release once authorized
 
-- `pnpm dev`: run all apps
-- `pnpm lint`: ESLint
-- `pnpm check:registry`: verify all 15 products retain required source fields
-- `pnpm test`: Vitest unit tests
-- `pnpm typecheck`: strict app type checks
-- `pnpm test:e2e`: Playwright browser smoke and critical workflows
-- `pnpm build`: production builds for all apps
-
-Treat `.next`, `node_modules`, `.turbo`, `coverage`, `test-results`, and `playwright-report` as generated. Preserve the pnpm lockfile. Production cross-app URLs must be supplied through the documented public environment variables and verified before release.
-
-## External Operation Recovery Policy
-
-Distinguish confirmed operation failures from response parsing failures, transport errors and uncertain operation outcomes.
-
-When an external operation returns an unexpected response:
-
-1. Reconcile actual resource state using read-only verification.
-2. If the intended operation succeeded, reuse the resulting resource and continue.
-3. If the outcome is uncertain, do not repeat the mutation.
-4. If the operation definitively failed, diagnose and report the cause.
-5. Use an alternative supported execution method when explicitly authorized for that recovery.
-6. Never create duplicate resources, repeat paid operations or bypass security controls.
-7. Continue unaffected authorized work whenever possible.
-
-A malformed connector response is not automatically evidence of an unsuccessful operation.
-
-Stop for material risks or unresolved blockers, not routine recoverable tooling limitations.
+Read docs/fast-release-os.md for rules and prerequisites.

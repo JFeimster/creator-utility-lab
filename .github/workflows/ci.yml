@@ -1,29 +1,69 @@
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: creator-utility-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Classify release risk
+        id: risk
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            node scripts/release-risk.mjs --full --github-output "$GITHUB_OUTPUT"
+          else
+            node scripts/release-risk.mjs --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
+          fi
+      - name: Check release policy
+        run: node --test tests/release-risk.test.mjs
       - uses: pnpm/action-setup@v4
+        if: steps.risk.outputs.level != 'light'
         with:
           version: 12.3.4
       - uses: actions/setup-node@v4
+        if: steps.risk.outputs.level != 'light'
         with:
-          node-version: 22
+          node-version: '22'
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm check:registry
-      - run: pnpm test
-      - run: pnpm typecheck
-      - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - name: Install dependencies for code changes
+        if: steps.risk.outputs.level != 'light'
+        run: pnpm install --frozen-lockfile
+      - name: Validate source registry, lint and unit tests
+        if: steps.risk.outputs.level != 'light'
+        run: |
+          pnpm check:registry
+          pnpm lint
+          pnpm test
+      - name: Verify three apps and shared package types
+        if: steps.risk.outputs.level != 'light'
+        run: |
+          pnpm typecheck
+          pnpm build
+      - name: Cache Chromium binary
+        if: steps.risk.outputs.browser == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium for browser-critical changes
+        if: steps.risk.outputs.browser == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run browser acceptance for critical UI
+        if: steps.risk.outputs.browser == 'true'
+        run: pnpm test:e2e
         env:
-          CI: true
+          CI: 'true'
