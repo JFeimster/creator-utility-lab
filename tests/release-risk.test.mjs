@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {classify} from '../scripts/release-risk.mjs';
@@ -16,4 +17,15 @@ test('provider and calculation core are critical without browser',()=>{
 test('release infrastructure cannot pass as docs',()=>{
  for(const file of ['.github/workflows/ci.yml','AGENTS.md','scripts/codex-ship.ps1','pnpm-lock.yaml'])
   assert.equal(classify([file]).level,'critical',file);
+});
+
+test('ship script is zero-polling and only stages exact paths',()=>{
+ const source=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/gh[^\n]*\bchecks\b[^\n]*--watch|gh[^\n]*\brun\b[^\n]*watch/);
+ assert.doesNotMatch(source,/Invoke-Checked 'git' @\('add','-A'\)/);
+ assert.match(source,/\[string\[\]\]\$Paths/);
+ assert.match(source,/Invoke-Checked 'git' \(@\('add','-A','--'\) \+ \$Paths\)/);
+ assert.match(source,/required_status_checks/);
+ assert.match(source,/--auto/);
+ assert.match(source,/--match-head-commit/);
 });

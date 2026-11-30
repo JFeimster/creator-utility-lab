@@ -14,6 +14,6 @@ Operating rules are in AGENTS.md and docs/fast-release-os.md. For future tasks:
 
     node scripts/release-risk.mjs --base origin/main
     node scripts/codex-check.mjs --base origin/main
-    pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Implemented feature"
+    pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Implemented feature" -Paths @("apps/web/app/page.tsx")
 
-The release script handles authorized feature-branch commit, push, PR, CI wait and guarded merge. One CI job runs classification for every PR, deterministic checks for code and Chromium only for browser-critical changes. Existing Vercel main integrations handle production deployment. Verify deployments separately; merging alone is not proof of production health.
+The release script stages **only explicitly listed task files** and handles authorized feature-branch commit, push and PR creation. If `main` requires `CI / verify`, it queues GitHub-native auto-merge and **exits without polling**. No required-check rule means it leaves the PR open, avoiding an unsafe immediate merge. One CI job runs classification for every PR, deterministic checks for code and Chromium only for browser-critical changes. Existing Vercel main integrations handle production deployment. Verify deployments separately; merging alone is not proof of production health.
