@@ -1,0 +1,71 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: {{PROJECT_SLUG}}-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Classify release
+        id: risk
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then node scripts/release-risk.mjs --full --github-output "$GITHUB_OUTPUT"; elif [ "$EVENT_NAME" = "push" ]; then if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then node scripts/release-risk.mjs --full --github-output "$GITHUB_OUTPUT"; else node scripts/release-risk.mjs --base "$BEFORE_SHA" --github-output "$GITHUB_OUTPUT"; fi; else node scripts/release-risk.mjs --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT"; fi
+      - run: node --test tests/release-risk.test.mjs
+      - uses: pnpm/action-setup@v4
+        if: steps.risk.outputs.level != 'light'
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        if: steps.risk.outputs.level != 'light'
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.risk.outputs.level != 'light'
+      - run: pnpm check:registry
+        if: steps.risk.outputs.level != 'light'
+      - run: pnpm lint
+        if: steps.risk.outputs.level != 'light'
+      - run: pnpm test
+        if: steps.risk.outputs.level != 'light'
+      - run: pnpm typecheck
+        if: steps.risk.outputs.level != 'light'
+      - run: pnpm build
+        if: steps.risk.outputs.level != 'light'
+      - name: Write release report
+        if: always()
+        env:
+          RELEASE_RISK: ${{ steps.risk.outputs.level }}
+          RELEASE_BROWSER: ${{ steps.risk.outputs.browser }}
+          RELEASE_PROTECTED: ${{ steps.risk.outputs.protected }}
+          RELEASE_RESULT: ${{ job.status }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          REPORT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-release-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: {{RELEASE_REPORT_NAME}}
+          path: artifacts/ci-release-report.json
+          if-no-files-found: warn
+          retention-days: 14

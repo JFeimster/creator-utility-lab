@@ -60,6 +60,11 @@ jobs:
           pnpm check:registry
           pnpm lint
           pnpm test
+      - name: Factory fixture and generated workspace validation
+        if: steps.risk.outputs.level != 'light'
+        env:
+          FACTORY_BUILD_TEST: '1'
+        run: pnpm factory:test
       - name: Type checks and production builds
         if: steps.risk.outputs.level != 'light'
         run: |
