@@ -1,36 +1,37 @@
-# Creator Utility Lab — Fast Release OS
+# Creator Utility Lab — Fast Beta Release OS
 
-**Build features, run focused checks, release through existing infrastructure.** These instructions apply to repository development tasks; do not repeat a long workflow in each prompt.
+**Build → classify → commit intended files → hand off → exit.** Do not use Codex to watch GitHub or Vercel. These rules apply automatically when editing this repository.
 
 ## Architecture
-- Public pnpm/Turborepo monorepo: apps/web, apps/creator-studio, apps/strange-tools.
-- Shared packages: ui, tool-engine, registry, themes, ai.
-- Preserve original data/source manifests, source product IDs, existing routes, production domains and pnpm lockfile.
-- Do not create duplicate backend services, app registries, ZIP tools or paid provider integrations.
-- Browser-local demos remain labeled as demonstrations; never imply live CRM, AI or payment connectivity without verification.
+- Three Next.js apps: apps/web, apps/creator-studio, apps/strange-tools; pnpm/Turborepo.
+- Shared infrastructure: packages/ui, packages/tool-engine, packages/registry, packages/themes, packages/ai.
+- Preserve source manifests in data/source, original product IDs, public routes, working URLs and the pnpm lockfile.
+- Never claim simulated tools have real provider/AI/CRM/payment integrations.
 
-## Default workflow
-1. Inspect affected code and dependencies only, rather than starting a full repository audit for every task.
-2. Implement working functionality. Fix code failures found during the authorized work.
-3. Run node scripts/codex-check.mjs --base origin/main for local deterministic validation. This does not install Chromium.
-4. For an explicitly authorized release, run pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Task title" -Paths @('path/to/changed-file.tsx') from a feature branch. Pass exact task-owned paths; do not stage unrelated or untracked local files.
-5. GitHub Actions performs risk-classified verification. Browser acceptance runs only when browser-critical surfaces change. If main requires `CI / verify`, GitHub-native auto-merge handles the merge, and existing Vercel main connections deploy automatically. Without verifiable required checks the ship script leaves the PR open.
-6. Return the PR URL/head SHA, affected apps/routes, and any real blockers. **End immediately after PR submission and confirmed native auto-merge request.** Do not wait for CI, assume a future merge SHA, or inspect deployments. Review production via ChatGPT when requested.
+## Beta execution model
+1. Inspect only files relevant to the assignment. Implement real functionality, not a new audit.
+2. Identify the **exact task-owned files**. Use release-risk classification; no model-driven broad test or browser loop.
+3. **Low risk (light or standard):** push a fast-forward commit to main. No PR. This deliberately allows CI to finish after the push and Vercel to deploy independently.
+4. **High risk (critical):** authentication, permissions, billing/payments, shared infrastructure, APIs/global routes, production config, release policy, or unrecognized files. Push a feature branch and open a PR. **Owner or ChatGPT reviews CI and merges later.** No automatic merge.
+5. Use the authorized shipping script with explicit files:
+   pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Feature" -Paths @("apps/creator-studio/app/tools/example.tsx")
+6. **Default: skip local tests in Codex.** GitHub Actions runs risk-selected verification and publishes a JSON release report after PR or main push. Use -RunLocalTests only when specifically requested.
+7. Return the commit SHA, direct-main/PR route, changed files, and CI/deployment status **pending**. End the session immediately.
 
-## Safety and verification
-- scripts/release-risk.mjs decides light, standard and critical scopes; unknown paths fail closed.
-- Shared UI, app layouts/navigation, auth, APIs and browser contracts require pre-merge browser acceptance. Frontend brand/identity redesign requires rendered desktop/mobile visual inspection when materially changed.
-- Shared business logic, provider boundaries, package/build configuration and release tooling require deterministic CI. Original data/source is protected.
-- **ZERO POLLING:** No `gh pr checks --watch`, repeated GitHub Actions queries, waiting for Vercel, continuous live-site browsing, CI-status loops or idle model narration during a release. Native GitHub auto-merge owns waiting.
-- Require an independently verifiable `CI / verify` branch-protection check before requesting auto-merge; without it, leave the PR open. Never bypass required checks or branch protections. Diagnose unexpected external state-change failures read-only; do not repeat failed mutations blindly.
-- Don't send real messages, make paid calls, expose secrets, or change external systems without the user's specific authorization.
+## Safety
+- Exact task-owned staging only; no repository-wide git add -A, no unreviewed unrelated files or credentials.
+- Direct-main pushes are non-force/fast-forward only. A stale or divergent local branch is a blocker, not permission to force push.
+- Original data/source and secret files cannot be released with the script. Security/payment/shared code always uses PR.
+- A direct push starts production **before CI necessarily completes**; this beta tradeoff is intentional. Follow up from ChatGPT if CI fails; do not claim a passing test or production health before verification.
+- Do not bypass branch protection, use paid integrations, publish data, or run business-side effects unless separately authorized.
 
-## Commands
-- pnpm dev — launch three apps on ports 3000, 3001, 3002
-- pnpm lint; pnpm check:registry; pnpm test; pnpm typecheck; pnpm build — source checks
-- pnpm test:e2e — browser suite, delegated to critical CI
-- node scripts/release-risk.mjs --base origin/main — classify committed changes
-- node scripts/codex-check.mjs --base origin/main — inspect local changes and validate
-- pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "..." -Paths @("app/file.tsx") — stage only explicitly identified task files and request native auto-merge
+## ZERO-POLLING CONTRACT
+Never run gh pr checks --watch, repeatedly poll Actions, wait for Vercel deployments, run automatic browser acceptance in Codex, or generate status narration while external services work. Never turn routine development into a multi-hour release session. The definition of done is **direct main push or high-risk PR submitted**.
 
-Read docs/fast-release-os.md for rules and prerequisites.
+## Available checks (run by GitHub Actions)
+- pnpm check:registry; pnpm lint; pnpm test; pnpm typecheck; pnpm build
+- pnpm test:e2e only for critical browser-related changes.
+- Reports: GitHub Actions run summary and artifact creator-utility-release-report.
+- node scripts/release-risk.mjs --base origin/main inspects committed diff without running tests.
+
+See docs/fast-release-os.md for beta risk routing, commands and release reporting.

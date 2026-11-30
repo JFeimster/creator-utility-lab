@@ -19,13 +19,29 @@ test('release infrastructure cannot pass as docs',()=>{
   assert.equal(classify([file]).level,'critical',file);
 });
 
-test('ship script is zero-polling and only stages exact paths',()=>{
+test('risk routing sends isolated work direct but preserves sensitive PR gates',()=>{
+ for(const f of ['README.md','docs/release.md','apps/creator-studio/app/tools/revenue-form.tsx','tests/engine.test.ts']){
+  assert.notEqual(classify([f]).level,'critical',f);
+ }
+ for(const f of ['apps/web/app/page.tsx','apps/web/app/api/webhook/route.ts','apps/creator-studio/app/auth/login.tsx',
+ 'apps/web/app/payments.ts','packages/registry/src/index.ts','packages/ui/src/index.tsx',
+ 'packages/tool-engine/src/index.ts','pnpm-lock.yaml','.github/workflows/ci.yml']){
+  assert.equal(classify([f]).level,'critical',f);
+ }
+});
+test('beta ship uses direct main for low risk and PR for high risk without polling',()=>{
  const source=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
- assert.doesNotMatch(source,/gh[^\n]*\bchecks\b[^\n]*--watch|gh[^\n]*\brun\b[^\n]*watch/);
- assert.doesNotMatch(source,/Invoke-Checked 'git' @\('add','-A'\)/);
- assert.match(source,/\[string\[\]\]\$Paths/);
+ assert.doesNotMatch(source,/--watch|pr checks|gh run watch|--auto|required_status_checks/);
+ assert.match(source,/git' @\('push','origin','HEAD:main'\)/);
+ assert.match(source,/gh pr create/);
+ assert.match(source,/\$highRisk/);
+ assert.match(source,/RunLocalTests/);
  assert.match(source,/Invoke-Checked 'git' \(@\('add','-A','--'\) \+ \$Paths\)/);
- assert.match(source,/required_status_checks/);
- assert.match(source,/--auto/);
- assert.match(source,/--match-head-commit/);
+ assert.doesNotMatch(source,/Invoke-Checked 'git' @\('add','-A'\)/);
+});
+test('CI validates direct pushes and produces a GitHub release report',()=>{
+ const ci=fs.readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
+ assert.match(ci,/push:\s*\n\s*branches: \[main\]/);
+ assert.match(ci,/node scripts\/ci-release-report\.mjs/);
+ assert.match(ci,/actions\/upload-artifact@v4/);
 });

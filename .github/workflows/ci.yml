@@ -1,6 +1,8 @@
 name: CI
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,15 +23,25 @@ jobs:
         id: risk
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             node scripts/release-risk.mjs --full --github-output "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            node scripts/release-risk.mjs --base "$BEFORE_SHA" --github-output "$GITHUB_OUTPUT"
           else
             node scripts/release-risk.mjs --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
           fi
-      - name: Check release policy
+      - name: Verify release risk classification
         run: node --test tests/release-risk.test.mjs
+      - name: Parse PowerShell release script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/codex-ship.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
       - uses: pnpm/action-setup@v4
         if: steps.risk.outputs.level != 'light'
         with:
@@ -42,28 +54,49 @@ jobs:
       - name: Install dependencies for code changes
         if: steps.risk.outputs.level != 'light'
         run: pnpm install --frozen-lockfile
-      - name: Validate source registry, lint and unit tests
+      - name: Registry, lint, and unit tests
         if: steps.risk.outputs.level != 'light'
         run: |
           pnpm check:registry
           pnpm lint
           pnpm test
-      - name: Verify three apps and shared package types
+      - name: Type checks and production builds
         if: steps.risk.outputs.level != 'light'
         run: |
           pnpm typecheck
           pnpm build
-      - name: Cache Chromium binary
+      - name: Cache Chromium
         if: steps.risk.outputs.browser == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Chromium for browser-critical changes
+      - name: Install Chromium only for high-risk UI
         if: steps.risk.outputs.browser == 'true'
         run: pnpm exec playwright install --with-deps chromium
-      - name: Run browser acceptance for critical UI
+      - name: Browser acceptance for high-risk UI
         if: steps.risk.outputs.browser == 'true'
         run: pnpm test:e2e
         env:
           CI: 'true'
+      - name: Write release report
+        if: always()
+        env:
+          RELEASE_RISK: ${{ steps.risk.outputs.level }}
+          RELEASE_BROWSER: ${{ steps.risk.outputs.browser }}
+          RELEASE_PROTECTED: ${{ steps.risk.outputs.protected }}
+          RELEASE_RESULT: ${{ job.status }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          REPORT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-release-report.mjs
+      - name: Attach release report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: creator-utility-release-report
+          path: artifacts/ci-release-report.json
+          if-no-files-found: warn
+          retention-days: 14
