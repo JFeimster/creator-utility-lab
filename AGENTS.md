@@ -28,3 +28,21 @@ For authorized development and release work, inspect the real Git root and prese
 - `pnpm build`: production builds for all apps
 
 Treat `.next`, `node_modules`, `.turbo`, `coverage`, `test-results`, and `playwright-report` as generated. Preserve the pnpm lockfile. Production cross-app URLs must be supplied through the documented public environment variables and verified before release.
+
+## External Operation Recovery Policy
+
+Distinguish confirmed operation failures from response parsing failures, transport errors and uncertain operation outcomes.
+
+When an external operation returns an unexpected response:
+
+1. Reconcile actual resource state using read-only verification.
+2. If the intended operation succeeded, reuse the resulting resource and continue.
+3. If the outcome is uncertain, do not repeat the mutation.
+4. If the operation definitively failed, diagnose and report the cause.
+5. Use an alternative supported execution method when explicitly authorized for that recovery.
+6. Never create duplicate resources, repeat paid operations or bypass security controls.
+7. Continue unaffected authorized work whenever possible.
+
+A malformed connector response is not automatically evidence of an unsuccessful operation.
+
+Stop for material risks or unresolved blockers, not routine recoverable tooling limitations.
