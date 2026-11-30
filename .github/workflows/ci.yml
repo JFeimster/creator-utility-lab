@@ -35,6 +35,13 @@ jobs:
           fi
       - name: Verify release risk classification
         run: node --test tests/release-risk.test.mjs
+      - name: Parse PowerShell release script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/codex-ship.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
       - uses: pnpm/action-setup@v4
         if: steps.risk.outputs.level != 'light'
         with:
