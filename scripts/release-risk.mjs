@@ -9,7 +9,7 @@ const rule=file=>{
  if (/^(?:\.github\/|AGENTS\.md$|scripts\/(?:release-risk|codex-check|codex-ship|ci-release-report)|tests\/release-risk\.test)/.test(file))return {level:'critical',browser:false,reason:'Release policy or CI infrastructure'};
  if (/^(?:\.env|vercel\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|package\.json|turbo\.json|playwright\.config|apps\/[^/]+\/next\.config)/.test(file))return {level:'critical',browser:false,reason:'Build/runtime configuration'};
  if (/^data\/source\//.test(file))return {level:'critical',browser:false,protected:true,reason:'Immutable original source'};
- if (/(?:^|\/)(?:auth|login|signup|sign-in|sign-up|session|security|permission|admin|billing|payment|checkout|stripe|webhook|secrets?|credentials?|middleware)(?:\/|\.|-|_)/i.test(file))return {level:'critical',browser:true,reason:'Security, authentication, payment, or integration'};
+ if (/(?:^|\/)(?:auth|login|signup|sign-in|sign-up|session|security|permission|admin|billings?|payments?|checkout|stripe|webhook|secrets?|credentials?|middleware)(?:\/|\.|-|_)/i.test(file))return {level:'critical',browser:true,reason:'Security, authentication, payment, or integration'};
  if (/^packages\//.test(file))return {level:'critical',browser:/^packages\/ui\//.test(file),reason:'Shared workspace infrastructure or business logic'};
  if (/^apps\/[^/]+\/(?:app\/(?:layout|page|globals|api)|middleware|public\/)/.test(file))return {level:'critical',browser:true,reason:'Global UI, API, or public assets'};
  if (/^tests\/e2e\//.test(file))return {level:'critical',browser:true,reason:'Browser acceptance contract'};
