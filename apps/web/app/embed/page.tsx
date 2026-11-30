@@ -1,0 +1,4 @@
+import { pageShell, embeddableProductIds, products, toolDescriptions, appUrl } from '../resource-cards';
+import { EmbedDirectory } from './embed-directory';
+export const metadata = { title: 'Embed tools · Creator Utility Lab' };
+export default function EmbedPage() { const tools = embeddableProductIds.map(id => { const product = products.find(item => item.id === id)!; return { id, title: product.title, description: toolDescriptions[id], url: `${appUrl(product)}?embed=1`, attribution: appUrl(product) }; }); return pageShell('LOCAL, INTERACTIVE EMBEDS', 'Good tools should travel.', 'These five tools support responsive iframe embeds. Each runs its existing local workflow in the visitor’s browser. Keep the Creator Utility Lab attribution with every embed.', <><EmbedDirectory tools={tools}/><p className="resource-note">Each preview uses the same supported embedded product route and includes a responsive code snippet, setup note, and required attribution.</p></>); }

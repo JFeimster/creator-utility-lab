@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import { pageShell } from '../resource-cards';
+export const metadata = { title: 'Resources · Creator Utility Lab' };
+export default function ResourcesPage() { return pageShell('PRACTICAL REFERENCES', 'Make the next decision clearer.', 'Use the built-in guides and downloadable outputs to make a scenario easier to inspect, compare, and share.', <div className="resource-links"><Link href="/examples">Synthetic working examples <span>Run sample scenarios through the current local evaluation logic.</span></Link><Link href="/embed">Embed implementation guide <span>Browse supported embeds, copy snippets, and retain attribution.</span></Link><a href="/tools.json">Public tool catalog (JSON) <span>Registry-backed product metadata and current routes.</span></a><a href="/collections.json">Collection catalog (JSON) <span>The two existing product groups.</span></a></div>); }
